@@ -30,6 +30,29 @@ struct ConfigTest {
         assertEquals(result.warnings, [])
     }
 
+    @Test func testFocusedWindowBorderConfig() {
+        let result = parseConfig(
+            """
+            config-version = 2
+            [focused-window-border]
+            on = true
+            color = '0xff8fa9c3'
+            width = 3
+            opacity = 80
+            radius = 16
+            inset = 2
+            """,
+        )
+        assertEquals(result.errors, [])
+        assertEquals(result.warnings, [])
+        assertEquals(result.config.focusedWindowBorder.on, true)
+        assertEquals(result.config.focusedWindowBorder.color, "0xff8fa9c3")
+        assertEquals(result.config.focusedWindowBorder.width, 3)
+        assertEquals(result.config.focusedWindowBorder.opacity, 80)
+        assertEquals(result.config.focusedWindowBorder.radius, 16)
+        assertEquals(result.config.focusedWindowBorder.inset, 2)
+    }
+
     @Test func testConfigVersionOutOfBounds() {
         let result = parseConfig(
             """

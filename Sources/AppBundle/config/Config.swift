@@ -45,12 +45,7 @@ struct Config: Withable {
     var startAtLogin: Bool = false
     var autoReloadConfig: Bool = false
     var automaticallyUnhideMacosHiddenApps: Bool = false
-    var focusedWindowBorder: Bool = false
-    var focusedWindowBorderColor: String = "0xff12B981"
-    var focusedWindowBorderWidth: Int = 4
-    var focusedWindowBorderOpacity: Int = 100
-    var focusedWindowBorderRadius: Int = 10
-    var focusedWindowBorderInset: Int = 0
+    var focusedWindowBorder = FocusedWindowBorderConfig()
     var accordionPadding: Int = 30
     var enableNormalizationOppositeOrientationForNestedContainers: Bool = true
     var persistentWorkspaces: OrderedSet<String> = []
@@ -72,6 +67,15 @@ struct Config: Withable {
 
 struct FocusFollowsMouse: Withable {
     var enabled: Bool = false
+}
+
+struct FocusedWindowBorderConfig: ConvenienceMutable {
+    var on: Bool = false
+    var color: String = "0xff12B981"
+    var width: Int = 4
+    var opacity: Int = 100
+    var radius: Int = 10
+    var inset: Int = 0
 }
 
 enum ConfigVersion: Int, Comparable, CaseIterable, Sendable, CustomStringConvertible {
