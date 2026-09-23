@@ -19,6 +19,28 @@ final class ConfigTest: XCTestCase {
         assertEquals(errors, [])
     }
 
+    func testFocusedWindowBorderConfig() {
+        let (config, errors) = parseConfig(
+            """
+            config-version = 2
+            [focused-window-border]
+            on = true
+            color = '0xff8fa9c3'
+            width = 3
+            opacity = 80
+            radius = 16
+            inset = 2
+            """,
+        )
+        assertEquals(errors, [])
+        assertEquals(config.focusedWindowBorder.on, true)
+        assertEquals(config.focusedWindowBorder.color, "0xff8fa9c3")
+        assertEquals(config.focusedWindowBorder.width, 3)
+        assertEquals(config.focusedWindowBorder.opacity, 80)
+        assertEquals(config.focusedWindowBorder.radius, 16)
+        assertEquals(config.focusedWindowBorder.inset, 2)
+    }
+
     func testConfigVersionOutOfBounds() {
         let (_, errors) = parseConfig(
             """
