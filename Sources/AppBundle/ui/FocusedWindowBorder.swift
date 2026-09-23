@@ -124,7 +124,7 @@ extension NSColor {
         FocusedWindowBorderPanel.shared.hide()
         return
     }
-    guard let rect = try? await window.getAxRect(), rect.width > 0, rect.height > 0 else {
+    guard let rect = try? await window.getAxRect(.cancellable), rect.width > 0, rect.height > 0 else {
         FocusedWindowBorderPanel.shared.hide()
         return
     }
