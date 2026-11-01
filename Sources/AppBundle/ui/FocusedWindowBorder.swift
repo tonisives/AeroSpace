@@ -7,6 +7,16 @@ import SwiftUI
 final class FocusedWindowBorderPanel: NSPanel {
     @MainActor static var shared: FocusedWindowBorderPanel = FocusedWindowBorderPanel()
     private var hosting: NSHostingView<FocusedWindowBorderView>?
+    private var borderAppearance: Appearance?
+    private(set) var targetWindowId: UInt32?
+
+    private struct Appearance: Equatable {
+        let colorHex: String
+        let width: Int
+        let opacityPercent: Int
+        let cornerRadius: Int
+        let inset: Int
+    }
 
     init() {
         super.init(
@@ -28,7 +38,7 @@ final class FocusedWindowBorderPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
-    @MainActor func show(rect: Rect, colorHex: String, width: Int, opacityPercent: Int, cornerRadius: Int, inset: Int) {
+    @MainActor func show(windowId: UInt32, rect: Rect, colorHex: String, width: Int, opacityPercent: Int, cornerRadius: Int, inset: Int) {
         let w = CGFloat(width)
         // `inset` pulls the stroke that many points back INTO the window. With inset 0
         // the stroke sits fully outside (the historical behavior). With inset > 0 the
@@ -48,32 +58,41 @@ final class FocusedWindowBorderPanel: NSPanel {
             height: rect.height + 2 * grow,
         )
 
-        // Combine the color's own alpha with the separate opacity percentage.
-        let baseColor = NSColor(argbHex: colorHex) ?? .systemGreen
-        let opacityFactor = CGFloat(min(max(opacityPercent, 0), 100)) / 100
-        let finalColor = baseColor.withAlphaComponent(baseColor.alphaComponent * opacityFactor)
-        // Outer radius = the window's apparent corner radius plus however far the stroke's
-        // outer edge sits outside the window edge (`grow`), so the outer edge stays
-        // concentric with the window corner.
-        let view = FocusedWindowBorderView(
-            color: Color(nsColor: finalColor),
-            width: w,
-            cornerRadius: CGFloat(cornerRadius) + grow,
-        )
-        if let hosting {
-            hosting.rootView = view
-        } else {
-            let hostingView = NSHostingView(rootView: view)
-            contentView?.addSubview(hostingView)
-            hosting = hostingView
+        let nextAppearance = Appearance(colorHex: colorHex, width: width, opacityPercent: opacityPercent, cornerRadius: cornerRadius, inset: Int(inset))
+        if borderAppearance != nextAppearance {
+            // Combine the color's own alpha with the separate opacity percentage.
+            let baseColor = NSColor(argbHex: colorHex) ?? .systemGreen
+            let opacityFactor = CGFloat(min(max(opacityPercent, 0), 100)) / 100
+            let finalColor = baseColor.withAlphaComponent(baseColor.alphaComponent * opacityFactor)
+            // Outer radius = the window's apparent corner radius plus however far the stroke's
+            // outer edge sits outside the window edge (`grow`), so the outer edge stays
+            // concentric with the window corner.
+            let view = FocusedWindowBorderView(
+                color: Color(nsColor: finalColor),
+                width: w,
+                cornerRadius: CGFloat(cornerRadius) + grow,
+            )
+            if let hosting {
+                hosting.rootView = view
+            } else {
+                let hostingView = NSHostingView(rootView: view)
+                contentView?.addSubview(hostingView)
+                hosting = hostingView
+            }
+            borderAppearance = nextAppearance
         }
-        hosting?.frame = NSRect(origin: .zero, size: frame.size)
-        setFrame(frame, display: true)
-        orderFrontRegardless()
+        let changedTarget = targetWindowId != windowId
+        targetWindowId = windowId
+        if self.frame != frame {
+            hosting?.frame = NSRect(origin: .zero, size: frame.size)
+            setFrame(frame, display: true)
+        }
+        if !isVisible || changedTarget { orderFrontRegardless() }
     }
 
     @MainActor func hide() {
-        orderOut(nil)
+        targetWindowId = nil
+        if isVisible { orderOut(nil) }
     }
 }
 
@@ -120,15 +139,24 @@ extension NSColor {
 
 /// Update (or hide) the focused-window border to match the current focus and config.
 @MainActor func refreshFocusedWindowBorder() async {
+    guard !Task.isCancelled else { return }
     guard config.focusedWindowBorder.on, let window = focus.windowOrNil else {
         FocusedWindowBorderPanel.shared.hide()
         return
     }
-    guard let rect = try? await window.getAxRect(.cancellable), rect.width > 0, rect.height > 0 else {
-        FocusedWindowBorderPanel.shared.hide()
+    let rect = try? await window.getAxRect(.cancellable)
+    // A newer refresh owns the border once focus changes or this task is cancelled.
+    guard !Task.isCancelled, config.focusedWindowBorder.on, focus.windowOrNil?.windowId == window.windowId else { return }
+    guard let rect, rect.width > 0, rect.height > 0 else {
+        // An interrupted AX read is not a focus change. Keep the current border
+        // until its window changes or a fresh rectangle becomes available.
+        if FocusedWindowBorderPanel.shared.targetWindowId != window.windowId {
+            FocusedWindowBorderPanel.shared.hide()
+        }
         return
     }
     FocusedWindowBorderPanel.shared.show(
+        windowId: window.windowId,
         rect: rect,
         colorHex: config.focusedWindowBorder.color,
         width: config.focusedWindowBorder.width,
