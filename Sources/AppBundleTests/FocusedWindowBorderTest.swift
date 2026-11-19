@@ -84,6 +84,25 @@ final class FocusedWindowBorderTest: XCTestCase {
         XCTAssertFalse(panel.isKeyWindow)
     }
 
+    func testExcludedWindowKeepsOtherWindowsInTheSameAppEligible() async throws {
+        let editor = window(1), overlay = window(2)
+        let appId = try XCTUnwrap(overlay.app.rawAppBundleId)
+        config.focusedWindowBorder.exclude = [appId: [overlay.description]]
+        let panel = FocusedWindowBorderPanel.shared
+
+        _ = editor.focusWindow()
+        await refreshFocusedWindowBorder()
+        XCTAssertEqual(panel.targetWindowId, editor.windowId)
+
+        _ = overlay.focusWindow()
+        await refreshFocusedWindowBorder()
+        XCTAssertFalse(panel.isVisible)
+
+        _ = editor.focusWindow()
+        await refreshFocusedWindowBorder()
+        XCTAssertEqual(panel.targetWindowId, editor.windowId)
+    }
+
     func testMissingNewTargetClearsOldBorder() async {
         _ = window(1).focusWindow()
         await refreshFocusedWindowBorder()

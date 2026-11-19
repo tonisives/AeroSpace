@@ -76,6 +76,7 @@ struct FocusedWindowBorderConfig: ConvenienceMutable {
     var opacity: Int = 100
     var radius: Int = 10
     var inset: Int = 0
+    var exclude: [String: [String]] = [:]
 }
 
 enum ConfigVersion: Int, Comparable, CaseIterable, Sendable, CustomStringConvertible {

@@ -41,6 +41,8 @@ struct ConfigTest {
             opacity = 80
             radius = 16
             inset = 2
+            [focused-window-border.exclude]
+            "com.example.recorder" = ["Recording Overlay"]
             """,
         )
         assertEquals(result.errors, [])
@@ -51,6 +53,7 @@ struct ConfigTest {
         assertEquals(result.config.focusedWindowBorder.opacity, 80)
         assertEquals(result.config.focusedWindowBorder.radius, 16)
         assertEquals(result.config.focusedWindowBorder.inset, 2)
+        assertEquals(result.config.focusedWindowBorder.exclude, ["com.example.recorder": ["Recording Overlay"]])
     }
 
     @Test func testConfigVersionOutOfBounds() {

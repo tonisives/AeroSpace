@@ -144,6 +144,14 @@ extension NSColor {
         FocusedWindowBorderPanel.shared.hide()
         return
     }
+    if let appId = window.app.rawAppBundleId, let titles = config.focusedWindowBorder.exclude[appId], !titles.isEmpty {
+        let title = try? await window.getTitle(.cancellable)
+        guard !Task.isCancelled, config.focusedWindowBorder.on, focus.windowOrNil?.windowId == window.windowId else { return }
+        if let title, config.focusedWindowBorder.exclude[appId]?.contains(title) == true {
+            FocusedWindowBorderPanel.shared.hide()
+            return
+        }
+    }
     let rect = try? await window.getAxRect(.cancellable)
     // A newer refresh owns the border once focus changes or this task is cancelled.
     guard !Task.isCancelled, config.focusedWindowBorder.on, focus.windowOrNil?.windowId == window.windowId else { return }
