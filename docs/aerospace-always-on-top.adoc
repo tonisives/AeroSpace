@@ -1,0 +1,49 @@
+= aerospace-always-on-top(1)
+include::util/man-attributes.adoc[]
+:manname: aerospace-always-on-top
+// tag::purpose[]
+:manpurpose: Keep the focused window above all other windows
+// end::purpose[]
+
+// =========================================================== Synopsis
+== Synopsis
+[verse]
+// tag::synopsis[]
+aerospace always-on-top [-h|--help]     [--window-id <window-id>]
+aerospace always-on-top [-h|--help] on  [--window-id <window-id>] [--fail-if-noop]
+aerospace always-on-top [-h|--help] off [--window-id <window-id>] [--fail-if-noop]
+
+// end::synopsis[]
+
+// =========================================================== Description
+== Description
+
+// tag::body[]
+{manpurpose}
+
+A tiling window becomes floating. The window stays on its workspace.
+
+While another window is focused, AeroSpace shows a live picture of the window at its position. Click the picture to focus the window.
+
+Requires the Screen Recording permission.
+
+// =========================================================== Options
+include::./util/conditional-options-header.adoc[]
+
+-h, --help:: Print help
+--fail-if-noop:: Exit with non-zero exit code if already always on top or already not always on top
+
+--window-id <window-id>::
+include::./util/window-id-flag-desc.adoc[]
+
+// =========================================================== Arguments
+include::./util/conditional-arguments-header.adoc[]
+
+on, off::
+`on` means keep the window on top. `off` means stop keeping it on top.
+Toggle between the two if not specified
+
+// end::body[]
+
+// =========================================================== Footer
+include::util/man-footer.adoc[]

@@ -160,6 +160,7 @@ private func layoutWorkspaces() async throws {
             try await workspace.layoutWorkspace() // Unhide tiling windows from corner
         }
         FocusedWindowBorderPanel.shared.hide()
+        AlwaysOnTopPanel.closeAll()
         return
     }
     let monitors = globalUnsortedMonitorInfos
@@ -207,6 +208,7 @@ private func layoutWorkspaces() async throws {
     }
 
     await refreshFocusedWindowBorder()
+    await refreshAlwaysOnTopPanels()
 }
 
 @MainActor

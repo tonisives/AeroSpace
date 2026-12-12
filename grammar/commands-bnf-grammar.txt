@@ -8,7 +8,10 @@ aerospace -h;
 
 <subcommand> ::=
 
-    balance-sizes [--workspace <workspace>]
+    always-on-top [--window-id <window_id>]
+    | always-on-top [--fail-if-noop|--window-id <window_id>]... (on|off) [--fail-if-noop|--window-id <window_id>]...
+
+    | balance-sizes [--workspace <workspace>]
 
     | close [--quit-if-last-window|--window-id <window_id>]...
 

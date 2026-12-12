@@ -5,6 +5,13 @@ include::util/header.adoc[]
 
 Commands documentation is also available as manpages.
 
+== always-on-top
+----
+include::aerospace-always-on-top.adoc[tags=synopsis]
+----
+include::aerospace-always-on-top.adoc[tags=purpose]
+include::aerospace-always-on-top.adoc[tags=body]
+
 == balance-sizes
 ----
 include::aerospace-balance-sizes.adoc[tags=synopsis]
