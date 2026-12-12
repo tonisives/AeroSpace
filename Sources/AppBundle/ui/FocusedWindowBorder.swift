@@ -1,4 +1,5 @@
 import AppKit
+import Common
 import SwiftUI
 
 /// A transparent, click-through overlay panel that draws a colored border around
@@ -8,7 +9,7 @@ final class FocusedWindowBorderPanel: NSPanel {
     @MainActor static var shared: FocusedWindowBorderPanel = FocusedWindowBorderPanel()
     private var hosting: NSHostingView<FocusedWindowBorderView>?
     private var borderAppearance: Appearance?
-    private(set) var targetWindowId: UInt32?
+    private(set) var targetWindowId: OpaqueWindowId?
 
     private struct Appearance: Equatable {
         let colorHex: String
@@ -38,7 +39,7 @@ final class FocusedWindowBorderPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
-    @MainActor func show(windowId: UInt32, rect: Rect, colorHex: String, width: Int, opacityPercent: Int, cornerRadius: Int, inset: Int) {
+    @MainActor func show(windowId: OpaqueWindowId, rect: Rect, colorHex: String, width: Int, opacityPercent: Int, cornerRadius: Int, inset: Int) {
         let w = CGFloat(width)
         // `inset` pulls the stroke that many points back INTO the window. With inset 0
         // the stroke sits fully outside (the historical behavior). With inset > 0 the
@@ -50,7 +51,7 @@ final class FocusedWindowBorderPanel: NSPanel {
         let grow = w - inset // net expansion beyond the window edge on every side
         // AeroSpace Rect is top-left origin (y grows down). Convert back to Cocoa
         // (bottom-left origin) and expand by `grow` on every side.
-        let cocoaY = mainMonitor.height - rect.topLeftY - rect.height
+        let cocoaY = mainMonitorInfo.height - rect.topLeftY - rect.height
         let frame = NSRect(
             x: rect.topLeftX - grow,
             y: cocoaY - grow,
@@ -140,13 +141,13 @@ extension NSColor {
 /// Update (or hide) the focused-window border to match the current focus and config.
 @MainActor func refreshFocusedWindowBorder() async {
     guard !Task.isCancelled else { return }
-    guard config.focusedWindowBorder.on, let window = focus.windowOrNil else {
+    guard config.focusedWindowBorder.on, let window = globalFocus.windowOrNil else {
         FocusedWindowBorderPanel.shared.hide()
         return
     }
     if let appId = window.app.rawAppBundleId, let titles = config.focusedWindowBorder.exclude[appId], !titles.isEmpty {
         let title = try? await window.getTitle(.cancellable)
-        guard !Task.isCancelled, config.focusedWindowBorder.on, focus.windowOrNil?.windowId == window.windowId else { return }
+        guard !Task.isCancelled, config.focusedWindowBorder.on, globalFocus.windowOrNil?.windowId == window.windowId else { return }
         if let title, config.focusedWindowBorder.exclude[appId]?.contains(title) == true {
             FocusedWindowBorderPanel.shared.hide()
             return
@@ -154,7 +155,7 @@ extension NSColor {
     }
     let rect = try? await window.getAxRect(.cancellable)
     // A newer refresh owns the border once focus changes or this task is cancelled.
-    guard !Task.isCancelled, config.focusedWindowBorder.on, focus.windowOrNil?.windowId == window.windowId else { return }
+    guard !Task.isCancelled, config.focusedWindowBorder.on, globalFocus.windowOrNil?.windowId == window.windowId else { return }
     guard let rect, rect.width > 0, rect.height > 0 else {
         // An interrupted AX read is not a focus change. Keep the current border
         // until its window changes or a fresh rectangle becomes available.

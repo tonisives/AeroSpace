@@ -44,7 +44,7 @@ struct AlwaysOnTopCommand: Command {
                 if let size = window.lastFloatingSize { window.setAxFrame(nil, size) }
             case .macosFullscreenWindowsContainer, .macosHiddenAppsWindowsContainer, .macosMinimizedWindowsContainer:
                 return .fail(io.err("Can't keep macOS fullscreen, minimized or hidden windows on top"))
-            case .unbound, .macosPopupWindowsContainer:
+            case nil, .macosPopupWindowsContainer:
                 return .fail(io.err(bugPrompt()))
         }
         window.isAlwaysOnTop = true

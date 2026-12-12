@@ -11,7 +11,7 @@ private let focusedWindowBorderParser: [String: any ParserProtocol<FocusedWindow
 ]
 
 func parseFocusedWindowBorder(_ raw: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout ConfigParserContext) -> FocusedWindowBorderConfig {
-    parseTable(raw, FocusedWindowBorderConfig(), focusedWindowBorderParser, backtrace, &c)
+    parseNonEmptyTable(raw, FocusedWindowBorderConfig(), focusedWindowBorderParser, backtrace, &c)
 }
 
 private func parseBorderExclusions(_ raw: OrderedJson, _ backtrace: ConfigBacktrace, _ c: inout ConfigParserContext) -> [String: [String]] {

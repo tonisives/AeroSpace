@@ -71,7 +71,7 @@ enum AxPermissionStatus: Equatable {
         items.insert(mode, at: 0)
     }
     TrayMenuModel.shared.trayItems = items
-    TrayMenuModel.shared.focusedWindow = focus.windowOrNil.map {
+    TrayMenuModel.shared.focusedWindow = globalFocus.windowOrNil.map {
         FocusedWindowViewModel(appName: $0.app.name ?? "window", isOnTop: $0.isFloatingOnTop)
     }
 }

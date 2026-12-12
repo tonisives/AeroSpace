@@ -38,6 +38,7 @@ open class Window: TreeNode, Hashable {
 
     func getAxSize(_ cm: CancellationMode) async throws -> CGSize? { die("Not implemented") }
     func getTitle(_ cm: CancellationMode) async throws -> String { die("Not implemented") }
+    @MainActor var nativeWindowId: UInt32? { die("Not implemented") }
 
     func isMacosFullscreen(_ cm: CancellationMode) async throws -> Bool { false }
     func isMacosMinimized(_ cm: CancellationMode) async throws -> Bool { false }

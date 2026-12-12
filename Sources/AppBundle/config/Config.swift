@@ -69,7 +69,7 @@ struct FocusFollowsMouse: Withable {
     var enabled: Bool = false
 }
 
-struct FocusedWindowBorderConfig: ConvenienceMutable {
+struct FocusedWindowBorderConfig: Withable {
     var on: Bool = false
     var color: String = "0xff12B981"
     var width: Int = 4

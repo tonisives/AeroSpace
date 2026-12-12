@@ -34,6 +34,8 @@ final class TestWindow: Window, CustomStringConvertible {
     }
 
     override func getTitle(_ cm: CancellationMode) async throws -> String { description }
+    var nativeWindowIdForTest: UInt32?
+    @MainActor override var nativeWindowId: UInt32? { nativeWindowIdForTest ?? UInt32(windowId.rawId) }
 
     @MainActor override func getAxRect(_ cm: CancellationMode) async throws -> Rect? { // todo change to not Optional
         if let readRectForTest { return try await readRectForTest() }

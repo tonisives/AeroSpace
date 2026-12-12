@@ -7,15 +7,17 @@ import ScreenCaptureKit
 /// macOS doesn't let an app change the level of another app's window, and AXRaise leaves a background window
 /// under the active app's window. A floating panel is the only way to stay on top without stealing focus.
 final class AlwaysOnTopPanel: NSPanel {
-    @MainActor private(set) static var panels: [UInt32: AlwaysOnTopPanel] = [:]
+    @MainActor private(set) static var panels: [OpaqueWindowId: AlwaysOnTopPanel] = [:]
 
-    let targetWindowId: UInt32
+    let targetWindowId: OpaqueWindowId
+    private let nativeWindowId: UInt32
     private let picture = AlwaysOnTopPictureView()
     private var capture: WindowCapture?
     private var hideTask: Task<(), any Error>?
 
-    private init(windowId: UInt32) {
+    private init(windowId: OpaqueWindowId, nativeWindowId: UInt32) {
         targetWindowId = windowId
+        self.nativeWindowId = nativeWindowId
         super.init(
             contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -37,27 +39,35 @@ final class AlwaysOnTopPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
-    @MainActor static func get(_ windowId: UInt32) -> AlwaysOnTopPanel {
-        if let existing = panels[windowId] { return existing }
-        let panel = AlwaysOnTopPanel(windowId: windowId)
+    /// nativeWindowId changes when the user switches between macOS native tabs
+    @MainActor static func get(_ windowId: OpaqueWindowId, nativeWindowId: UInt32) -> AlwaysOnTopPanel {
+        if let existing = panels[windowId] {
+            if existing.nativeWindowId == nativeWindowId { return existing }
+            existing.close(windowId)
+        }
+        let panel = AlwaysOnTopPanel(windowId: windowId, nativeWindowId: nativeWindowId)
         panels[windowId] = panel
         return panel
     }
 
-    @MainActor static func closeAll(except windowIds: Set<UInt32> = []) {
+    @MainActor static func closeAll(except windowIds: Set<OpaqueWindowId> = []) {
         for (windowId, panel) in panels where !windowIds.contains(windowId) {
-            panels[windowId] = nil
-            panel.hideTask?.cancel()
-            panel.capture?.stop()
-            panel.orderOut(nil)
+            panel.close(windowId)
         }
+    }
+
+    @MainActor private func close(_ windowId: OpaqueWindowId) {
+        AlwaysOnTopPanel.panels[windowId] = nil
+        hideTask?.cancel()
+        capture?.stop()
+        orderOut(nil)
     }
 
     /// Capture also runs while the real window is focused, so that the picture is ready when focus moves away
     @MainActor func update(rect: Rect, isFocused: Bool) {
         let frame = NSRect(
             x: rect.topLeftX,
-            y: mainMonitor.height - rect.topLeftY - rect.height,
+            y: mainMonitorInfo.height - rect.topLeftY - rect.height,
             width: rect.width,
             height: rect.height,
         )
@@ -87,7 +97,7 @@ final class AlwaysOnTopPanel: NSPanel {
         }
         let windowId = targetWindowId
         capture = WindowCapture(
-            windowId: windowId,
+            nativeWindowId: nativeWindowId,
             size: size,
             scale: scale,
             onFrame: { [weak picture] surface in picture?.layer?.contents = surface },
@@ -125,7 +135,7 @@ private final class AlwaysOnTopPictureView: NSView {
     private let onStoppedByUser: @MainActor () -> ()
 
     init(
-        windowId: UInt32,
+        nativeWindowId: UInt32,
         size: CGSize,
         scale: CGFloat,
         onFrame: @escaping @MainActor (IOSurface) -> (),
@@ -137,13 +147,13 @@ private final class AlwaysOnTopPictureView: NSView {
         self.onStoppedByUser = onStoppedByUser
         super.init()
         Task { @MainActor in
-            do { try await start(windowId) } catch { isStopped = true }
+            do { try await start(nativeWindowId) } catch { isStopped = true }
         }
     }
 
-    private func start(_ windowId: UInt32) async throws {
+    private func start(_ nativeWindowId: UInt32) async throws {
         let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
-        guard !isStopped, let window = content.windows.first(where: { $0.windowID == windowId }) else {
+        guard !isStopped, let window = content.windows.first(where: { $0.windowID == nativeWindowId }) else {
             isStopped = true
             return
         }
@@ -204,7 +214,7 @@ private final class AlwaysOnTopPictureView: NSView {
     }
 }
 
-@MainActor private func focusAlwaysOnTopWindow(_ windowId: UInt32) {
+@MainActor private func focusAlwaysOnTopWindow(_ windowId: OpaqueWindowId) {
     Task.startUnstructured { @MainActor in
         guard let token: RunSessionGuard = .isServerEnabled else { return }
         try await runLightSession(.menuBarButton, token) {
@@ -226,6 +236,8 @@ private final class AlwaysOnTopPictureView: NSView {
         // A newer refresh owns the panels once focus changes or this task is cancelled
         guard !Task.isCancelled else { return }
         guard let rect, rect.width > 0, rect.height > 0, window.isAlwaysOnTop else { continue }
-        AlwaysOnTopPanel.get(window.windowId).update(rect: rect, isFocused: focus.windowOrNil?.windowId == window.windowId)
+        guard let nativeWindowId = window.nativeWindowId else { continue }
+        AlwaysOnTopPanel.get(window.windowId, nativeWindowId: nativeWindowId)
+            .update(rect: rect, isFocused: globalFocus.windowOrNil?.windowId == window.windowId)
     }
 }
