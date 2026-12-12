@@ -162,6 +162,7 @@ private final class AlwaysOnTopPictureView: NSView {
         let result = SCStreamConfiguration()
         result.width = max(1, Int(size.width * scale))
         result.height = max(1, Int(size.height * scale))
+        result.pixelFormat = kCVPixelFormatType_32BGRA // The default format has no alpha, so rounded corners turn black
         result.showsCursor = false
         result.minimumFrameInterval = CMTime(value: 1, timescale: 30)
         if #available(macOS 14.0, *) { result.ignoreShadowsSingleWindow = true }
