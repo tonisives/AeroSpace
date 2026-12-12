@@ -10,7 +10,7 @@ struct AlwaysOnTopCommand: Command {
         guard let window = target.windowOrNil else {
             return .fail(io.err(noWindowIsFocused))
         }
-        let oldState = window.isAlwaysOnTop && window.isFloating // The window could be tiled since then
+        let oldState = window.isFloatingOnTop
         let newState: Bool = switch args.toggle {
             case .on: true
             case .off: false

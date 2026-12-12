@@ -40,6 +40,18 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
                     }
                 }
                 Divider()
+                if let window = viewModel.focusedWindow {
+                    Button {
+                        Task.startUnstructured {
+                            try await runLightSession(.menuBarButton, token) {
+                                _ = await AlwaysOnTopCommand(args: AlwaysOnTopCmdArgs(rawArgs: [])).run(.defaultEnv, .emptyStdin)
+                            }
+                        }
+                    } label: {
+                        Toggle(isOn: .constant(window.isOnTop)) { Text("Keep \(window.appName) on top") }
+                    }.keyboardShortcut("T", modifiers: .command)
+                    Divider()
+                }
             }
             Button {
                 NSWorkspace.shared.open(URL(string: "https://github.com/sponsors/nikitabobko").orDie())

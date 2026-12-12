@@ -80,6 +80,9 @@ extension Window {
         }
     }
 
+    /// The window can be tiled after it was put on top. It doesn't stay on top while it's tiled
+    var isFloatingOnTop: Bool { isAlwaysOnTop && isFloating }
+
     @discardableResult
     @MainActor
     func bindAsFloatingWindow(to workspace: Workspace) -> BindingData? {

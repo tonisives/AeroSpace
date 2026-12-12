@@ -37,10 +37,24 @@ final class AlwaysOnTopCommandTest: XCTestCase {
         assertEquals(await run("always-on-top"), 0)
         XCTAssertTrue(target.isAlwaysOnTop)
         XCTAssertTrue(target.isFloating)
-        XCTAssertNotEqual(await run("always-on-top on --fail-if-noop"), 0)
+        let noopExitCode = await run("always-on-top on --fail-if-noop")
+        XCTAssertNotEqual(noopExitCode, 0)
         assertEquals(await run("always-on-top"), 0)
         XCTAssertFalse(target.isAlwaysOnTop)
         XCTAssertTrue(target.isFloating)
+    }
+
+    func testMenuBarFollowsFocusedWindow() async {
+        updateTrayText()
+        assertNil(TrayMenuModel.shared.focusedWindow)
+        let target = window(1), other = window(2)
+        _ = target.focusWindow()
+        _ = await run("always-on-top")
+        updateTrayText()
+        assertEquals(TrayMenuModel.shared.focusedWindow?.isOnTop, true)
+        _ = other.focusWindow()
+        updateTrayText()
+        assertEquals(TrayMenuModel.shared.focusedWindow?.isOnTop, false)
     }
 
     func testPanelShowsOnlyWhileAnotherWindowIsFocused() async throws {

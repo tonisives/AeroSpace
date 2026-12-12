@@ -11,6 +11,8 @@ public final class TrayMenuModel: ObservableObject {
     /// Is "layouting" enabled
     @Published var isEnabled: Bool = true
     @Published var workspaces: [WorkspaceViewModel] = []
+    /// nil if no window is focused
+    @Published var focusedWindow: FocusedWindowViewModel? = nil
     @Published var experimentalUISettings: ExperimentalUISettings = ExperimentalUISettings()
     @Published var sponsorshipMessage: String = sponsorshipPrompts.randomElement().orDie()
     @Published var lastReloadConfigContainedWarnings: Bool = false
@@ -69,6 +71,14 @@ enum AxPermissionStatus: Equatable {
         items.insert(mode, at: 0)
     }
     TrayMenuModel.shared.trayItems = items
+    TrayMenuModel.shared.focusedWindow = focus.windowOrNil.map {
+        FocusedWindowViewModel(appName: $0.app.name ?? "window", isOnTop: $0.isFloatingOnTop)
+    }
+}
+
+struct FocusedWindowViewModel: Equatable {
+    let appName: String
+    let isOnTop: Bool
 }
 
 struct WorkspaceViewModel: Hashable {
