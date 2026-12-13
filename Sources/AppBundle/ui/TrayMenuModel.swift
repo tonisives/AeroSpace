@@ -14,7 +14,6 @@ public final class TrayMenuModel: ObservableObject {
     /// nil if no window is focused
     @Published var focusedWindow: FocusedWindowViewModel? = nil
     @Published var experimentalUISettings: ExperimentalUISettings = ExperimentalUISettings()
-    @Published var sponsorshipMessage: String = sponsorshipPrompts.randomElement().orDie()
     @Published var lastReloadConfigContainedWarnings: Bool = false
     @Published var axPermissionStatus: AxPermissionStatus = .waitingWithPrompt
 }

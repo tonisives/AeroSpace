@@ -5,13 +5,6 @@ import SwiftUI
 @MainActor
 public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it be converted to "SwiftUI struct"?
     MenuBarExtra {
-        let shortIdentification = "\(aeroSpaceAppName) v\(aeroSpaceAppVersion) \(gitShortHash)"
-        let identification      = "\(aeroSpaceAppName) v\(aeroSpaceAppVersion) \(gitHash)"
-        Text(shortIdentification)
-        Button("Copy to clipboard") { identification.copyToClipboard() }
-            .keyboardShortcut("C", modifiers: .command)
-        Divider()
-
         if viewModel.axPermissionStatus == .granted {
             if let token: RunSessionGuard = .isServerEnabled, viewModel.lastReloadConfigContainedWarnings {
                 Button {
@@ -49,18 +42,10 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
                         }
                     } label: {
                         Toggle(isOn: .constant(window.isOnTop)) { Text("Keep \(window.appName) on top") }
-                    }.keyboardShortcut("T", modifiers: .command)
+                    }.keyboardShortcut(alwaysOnTopBinding?.keyboardShortcut)
                     Divider()
                 }
             }
-            Button {
-                NSWorkspace.shared.open(URL(string: "https://github.com/sponsors/nikitabobko").orDie())
-                viewModel.sponsorshipMessage = sponsorshipPrompts.randomElement().orDie()
-            } label: {
-                Text("Sponsor AeroSpace on GitHub")
-                Text(viewModel.sponsorshipMessage)
-            }
-            Divider()
             Button(viewModel.isEnabled ? "Disable" : "Enable") {
                 Task.startUnstructured {
                     try await runLightSession(.menuBarButton, .forceRun) {
@@ -83,6 +68,8 @@ public func menuBar(viewModel: TrayMenuModel) -> some Scene { // todo should it 
                 terminateApp()
             }
         }.keyboardShortcut("Q", modifiers: .command)
+        Divider()
+        Text("\(aeroSpaceAppName) v\(aeroSpaceAppVersion) \(gitShortHash)")
     } label: {
         switch (viewModel.axPermissionStatus, viewModel.isEnabled) {
             case (.granted, true):

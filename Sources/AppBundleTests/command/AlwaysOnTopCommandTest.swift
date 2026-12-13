@@ -1,6 +1,7 @@
 @testable import AppBundle
 import AppKit
 import Common
+import SwiftUI
 import Testing
 
 @MainActor
@@ -56,6 +57,24 @@ struct AlwaysOnTopCommandTest {
         _ = other.focusWindow()
         updateTrayText()
         assertEquals(TrayMenuModel.shared.focusedWindow?.isOnTop, false)
+    }
+
+    @Test func testMenuBarShowsConfiguredShortcut() {
+        assertNil(alwaysOnTopBinding)
+        config = parseConfig(
+            """
+            [mode.main.binding]
+            alt-shift-t = 'always-on-top'
+            alt-o = 'always-on-top on'
+            alt-f = 'fullscreen'
+            """,
+        ).config
+        assertEquals(alwaysOnTopBinding?.descriptionWithKeyNotation, "alt-shift-t")
+        assertEquals(alwaysOnTopBinding?.keyboardShortcut, KeyboardShortcut("t", modifiers: [.option, .shift]))
+
+        config = parseConfig("mode.main.binding.f5 = 'always-on-top'").config
+        assertEquals(alwaysOnTopBinding?.descriptionWithKeyNotation, "f5")
+        assertNil(alwaysOnTopBinding?.keyboardShortcut)
     }
 
     @Test func testPanelShowsOnlyWhileAnotherWindowIsFocused() async throws {

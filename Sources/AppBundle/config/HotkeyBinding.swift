@@ -2,6 +2,7 @@ import AppKit
 import Common
 import Foundation
 import HotKey
+import SwiftUI
 
 @MainActor private var hotkeys: [String: HotKey] = [:]
 
@@ -55,6 +56,22 @@ extension HotKey {
     }
 }
 
+/// The binding that the menu bar item shows
+@MainActor var alwaysOnTopBinding: HotkeyBinding? {
+    let command: Shell<any Command> = .cmd(AlwaysOnTopCommand(args: AlwaysOnTopCmdArgs(rawArgs: [])))
+    return config.modes[mainModeId]?.bindings.values
+        .filter { $0.commands.strictEquals(command) }
+        .min { $0.descriptionWithKeyCode < $1.descriptionWithKeyCode }
+}
+
+/// The menu bar item has the same shortcut. macOS holds global hotkeys back while a menu is open and fires them once it
+/// closes, so the menu can't see the key press unless the hotkey is off
+@MainActor func updateAlwaysOnTopHotkey(isMenuOpen: Bool) {
+    guard let binding = alwaysOnTopBinding?.descriptionWithKeyCode else { return }
+    let isInActiveMode = activeMode.flatMap { config.modes[$0] }?.bindings.keys.contains(binding) == true
+    hotkeys[binding]?.isEnabled = !isMenuOpen && isInActiveMode
+}
+
 struct HotkeyBinding: Equatable, Sendable {
     let modifiers: NSEvent.ModifierFlags
     let keyCode: Key
@@ -70,6 +87,17 @@ struct HotkeyBinding: Equatable, Sendable {
             ? keyCode.toString()
             : modifiers.toString() + "-" + keyCode.toString()
         self.descriptionWithKeyNotation = descriptionWithKeyNotation
+    }
+
+    /// nil if the key isn't a letter or a digit
+    var keyboardShortcut: KeyboardShortcut? {
+        guard let key = descriptionWithKeyNotation.split(separator: "-").last, key.count == 1, let char = key.first else { return nil }
+        var eventModifiers: EventModifiers = []
+        if modifiers.contains(.option) { eventModifiers.insert(.option) }
+        if modifiers.contains(.control) { eventModifiers.insert(.control) }
+        if modifiers.contains(.command) { eventModifiers.insert(.command) }
+        if modifiers.contains(.shift) { eventModifiers.insert(.shift) }
+        return KeyboardShortcut(KeyEquivalent(char), modifiers: eventModifiers)
     }
 
     static func == (lhs: HotkeyBinding, rhs: HotkeyBinding) -> Bool {
