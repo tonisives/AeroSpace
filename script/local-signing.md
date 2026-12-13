@@ -1,6 +1,12 @@
 # Local macOS signing
 
-Finite compilation runs in the shared macOS build worker. Sign returned artifacts on the host before installing them:
+Build the committed code in the shared macOS build worker:
+
+```sh
+script/build-local.sh
+```
+
+It relinks the app and the CLI every time and checks that both contain the current commit hash, so their versions match. The binaries are written to `.release`. Sign them on the host before installing them:
 
 ```sh
 python3 script/sign-local.py /path/to/AeroSpace.app /path/to/aerospace
